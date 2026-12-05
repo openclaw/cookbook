@@ -2,19 +2,21 @@
 
 ## Unreleased
 
-- Stage weekly and PR CodeQL workflow coverage for Actions and JavaScript/TypeScript, with manual scans and native caching, for the managed security-setup cutover.
+## 0.1.2 - 2026-12-05
+
+**Highlights:** Recover cleanly from Agent Workbench run failures, preserve starter prompts and sensitive-output masking, and update dependencies with code-injection and path-traversal security fixes.
 
 - Show a safe, accessible Agent Workbench alert when a run request fails, restore the controls after cleanup, and clear the alert on retry or reset. Thanks @embrace897. #26
-- Refresh eligible icon, lint, and test dependencies while retaining the two-day maturity window and security overrides; add DOM regression coverage for Workbench failure and recovery.
-
-- Refresh Vite, React tooling, icons, formatting and lint packages, and Vitest 5; retain the two-day dependency cooldown and existing security overrides.
+- Handle circular arrays in recipe and starter-app output redaction without losing sensitive-field masking. Thanks @embrace897.
+- Update Vitest to its patched release to address mocker code-injection and path-traversal advisories.
 
 - Preserve prompt text in documented pnpm recipe commands and starter smoke scripts by removing forwarded argument separators. Thanks @embrace897.
 
-- Pin the source-release workflow to a reviewed revision that verifies existing release contents before retrying.
-- Handle circular arrays in recipe and starter-app output redaction without losing sensitive-field masking. Thanks @embrace897.
-- Update Vitest to its patched release to address mocker code-injection and path-traversal advisories.
+- Refresh eligible icon, lint, and test dependencies while retaining the two-day maturity window and security overrides; add DOM regression coverage for Workbench failure and recovery.
+- Refresh Vite, React tooling, icons, formatting and lint packages, and Vitest 5; retain the two-day dependency cooldown and existing security overrides.
 - Refresh React, Vite, starter icons, type definitions, and lint tooling within the supported versions and dependency cooldown.
+- Pin the source-release workflow to a reviewed revision that verifies existing release contents before retrying.
+- Stage weekly and PR CodeQL workflow coverage for Actions and JavaScript/TypeScript, with manual scans and native caching, for the managed security-setup cutover.
 
 ## 0.1.1 - 2026-10-16
 
