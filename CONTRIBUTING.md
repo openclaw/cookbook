@@ -24,6 +24,10 @@ Until `@openclaw/sdk` is published, tests use `test/shims/openclaw-sdk.ts`.
 That shim is only a local validation aid; recipe source should still reflect the
 real public SDK API.
 
+In PR evidence, distinguish local SDK-shim validation from live Gateway behavior;
+neither proves the other. Redact credentials and private session data from shared
+evidence.
+
 Standalone examples live under `sdk/<name>`. Each example should have its own
 `package.json`, `README.md`, `tsconfig.json`, and `check` script. Add new
 examples to the root README and `scripts/check-docs.mjs`.
