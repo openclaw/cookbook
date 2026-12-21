@@ -90,15 +90,13 @@ function normalizeEvent(event: GatewayEvent): OpenClawEvent {
     typeof payload.data === "object" && payload.data !== null
       ? (payload.data as Record<string, unknown>)
       : {};
-  const phase = typeof data.phase === "string" ? data.phase : undefined;
-  const stream = typeof payload.stream === "string" ? payload.stream : undefined;
   const runId = typeof payload.runId === "string" ? payload.runId : undefined;
   const type =
-    stream === "assistant"
+    payload.stream === "assistant"
       ? "assistant.delta"
-      : phase === "start"
+      : data.phase === "start"
         ? "run.started"
-        : phase === "end"
+        : data.phase === "end"
           ? "run.completed"
           : "raw";
   return {
@@ -126,30 +124,13 @@ class ShimRun {
       }
       return;
     }
-    yield {
-      version: 1,
-      id: "start",
-      ts: Date.now(),
-      type: "run.started",
-      runId: this.id,
-      data: {},
-    };
-    yield {
-      version: 1,
-      id: "message",
-      ts: Date.now(),
-      type: "assistant.delta",
-      runId: this.id,
-      data: { delta: "hello from OpenClaw" },
-    };
-    yield {
-      version: 1,
-      id: "end",
-      ts: Date.now(),
-      type: "run.completed",
-      runId: this.id,
-      data: {},
-    };
+    for (const [id, type, data] of [
+      ["start", "run.started", {}],
+      ["message", "assistant.delta", { delta: "hello from OpenClaw" }],
+      ["end", "run.completed", {}],
+    ] as const) {
+      yield { version: 1, id, ts: Date.now(), type, runId: this.id, data };
+    }
   }
 
   async wait(_options?: { timeoutMs?: number }): Promise<RunResult> {

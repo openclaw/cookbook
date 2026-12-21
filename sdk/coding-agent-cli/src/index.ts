@@ -6,11 +6,14 @@ import { pathToFileURL } from "node:url";
 import { OpenClaw, type Run } from "@openclaw/sdk";
 import { redactSensitiveOutput } from "./redact-sensitive-output.js";
 
-type CliState = {
-  agentId: string;
-  sessionKey: string;
-  model?: string;
-};
+const help = `Commands:
+  /help             Show commands
+  /model <model>    Set model override
+  /session <key>    Switch session key
+  /status           Print model/auth status
+  /cancel           Cancel the active run
+  /exit             Exit
+`;
 
 export type CodingAgentCliOptions = {
   argv?: string[];
@@ -19,16 +22,12 @@ export type CodingAgentCliOptions = {
   client?: OpenClaw;
 };
 
-function help(): string {
-  return [
-    "Commands:",
-    "  /help             Show commands",
-    "  /model <model>    Set model override",
-    "  /session <key>    Switch session key",
-    "  /status           Print model/auth status",
-    "  /cancel           Cancel the active run",
-    "  /exit             Exit",
-  ].join("\n");
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function formatResult(value: unknown): string {
+  return JSON.stringify(redactSensitiveOutput(value), null, 2) + "\n";
 }
 
 function isDirectRun(metaUrl: string): boolean {
@@ -49,11 +48,9 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
       password: process.env.OPENCLAW_PASSWORD,
     });
 
-  const state: CliState = {
-    agentId: process.env.OPENCLAW_AGENT_ID ?? "main",
-    sessionKey: process.env.OPENCLAW_SESSION_KEY ?? "cli",
-    model: process.env.OPENCLAW_MODEL,
-  };
+  const agentId = process.env.OPENCLAW_AGENT_ID ?? "main";
+  let sessionKey = process.env.OPENCLAW_SESSION_KEY ?? "cli";
+  let model = process.env.OPENCLAW_MODEL;
 
   let runCreated: Promise<Run> | null = null;
   let inFlight: Promise<void> | null = null;
@@ -69,12 +66,11 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
       // Await the handle so cancellation requested during startup is retained.
       cancellation = (async () => {
         const run = await created;
-        output.write(`${JSON.stringify(redactSensitiveOutput(await run.cancel()), null, 2)}\n`);
+        output.write(formatResult(await run.cancel()));
         return true;
       })().catch((error: unknown) => {
         if (runCreated === created) cancellation = null;
-        const message = error instanceof Error ? error.message : String(error);
-        output.write(`Cancellation failed: ${message}. Try /cancel again.\n`);
+        output.write(`Cancellation failed: ${errorMessage(error)}. Try /cancel again.\n`);
         return false;
       });
     }
@@ -85,10 +81,10 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
     try {
       runCreated = oc.runs.create({
         input: prompt,
-        agentId: state.agentId,
-        sessionKey: state.sessionKey,
+        agentId,
+        sessionKey,
         timeoutMs: 300_000,
-        ...(state.model ? { model: state.model } : {}),
+        ...(model ? { model } : {}),
       });
       const run = await runCreated;
       for await (const event of run.events()) {
@@ -111,7 +107,7 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
         }
       }
       const result = await run.wait({ timeoutMs: 120_000 });
-      output.write(`\n${JSON.stringify(redactSensitiveOutput(result), null, 2)}\n`);
+      output.write(`\n${formatResult(result)}`);
     } finally {
       runCreated = null;
       cancellation = null;
@@ -119,23 +115,21 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
   }
 
   async function runCommand(line: string): Promise<boolean> {
-    const [command, ...rest] = line.trim().split(/\s+/);
+    const [command, ...rest] = line.split(/\s+/);
     switch (command) {
       case "/help":
-        output.write(`${help()}\n`);
+        output.write(help);
         return true;
       case "/model":
-        state.model = rest.join(" ") || undefined;
-        output.write(`model=${state.model ?? "default"}\n`);
+        model = rest.join(" ") || undefined;
+        output.write(`model=${model ?? "default"}\n`);
         return true;
       case "/session":
-        state.sessionKey = rest.join(" ") || "cli";
-        output.write(`session=${state.sessionKey}\n`);
+        sessionKey = rest.join(" ") || "cli";
+        output.write(`session=${sessionKey}\n`);
         return true;
       case "/status":
-        output.write(
-          `${JSON.stringify(redactSensitiveOutput(await oc.models.status({ probe: false })), null, 2)}\n`,
-        );
+        output.write(formatResult(await oc.models.status({ probe: false })));
         return true;
       case "/cancel":
         await cancelActiveRun();
@@ -153,48 +147,45 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
     const prompt = argv.join(" ");
     if (prompt) {
       await sendPrompt(prompt);
-    } else {
-      output.write(`${help()}\n\n`);
-      const rl = createInterface({ input, output });
-      rl.setPrompt("openclaw> ");
-      rl.on("SIGINT", () => {
-        if (inFlight) {
-          void cancelActiveRun();
-        } else {
-          rl.close();
-        }
-      });
-      try {
-        rl.prompt();
-        // The iterator settles on EOF and idle Ctrl+C, unlike a pending question().
-        for await (const line of rl) {
-          const trimmed = line.trim();
-          if (trimmed.startsWith("/")) {
-            try {
-              if (!(await runCommand(trimmed))) break;
-            } catch (error) {
-              output.write(`${error instanceof Error ? error.message : String(error)}\n`);
-            }
-          } else if (trimmed) {
-            if (inFlight) {
-              output.write("A run is already active. Type /cancel to stop it.\n");
-            } else {
-              inFlight = sendPrompt(trimmed)
-                .catch((error: unknown) => {
-                  const message = error instanceof Error ? error.message : String(error);
-                  output.write(`\n${message}\n`);
-                })
-                .finally(() => {
-                  inFlight = null;
-                });
-            }
-          }
-          rl.prompt();
-        }
-      } finally {
+      return;
+    }
+    output.write(`${help}\n`);
+    const rl = createInterface({ input, output });
+    rl.setPrompt("openclaw> ");
+    rl.on("SIGINT", () => {
+      if (inFlight) {
+        void cancelActiveRun();
+      } else {
         rl.close();
-        if (inFlight && (await cancelActiveRun(false))) await inFlight;
       }
+    });
+    try {
+      rl.prompt();
+      // The iterator settles on EOF and idle Ctrl+C, unlike a pending question().
+      for await (const line of rl) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith("/")) {
+          try {
+            if (!(await runCommand(trimmed))) break;
+          } catch (error) {
+            output.write(`${errorMessage(error)}\n`);
+          }
+        } else if (trimmed && inFlight) {
+          output.write("A run is already active. Type /cancel to stop it.\n");
+        } else if (trimmed) {
+          inFlight = sendPrompt(trimmed)
+            .catch((error: unknown) => {
+              output.write(`\n${errorMessage(error)}\n`);
+            })
+            .finally(() => {
+              inFlight = null;
+            });
+        }
+        rl.prompt();
+      }
+    } finally {
+      rl.close();
+      if (inFlight && (await cancelActiveRun(false))) await inFlight;
     }
   } finally {
     await oc.close();

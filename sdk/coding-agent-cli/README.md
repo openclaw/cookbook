@@ -1,16 +1,12 @@
 # Coding Agent CLI
 
-A small terminal app for running OpenClaw agents from a workspace.
-
-One-shot prompts run immediately. If you omit the prompt, the CLI enters an
-interactive shell with slash commands for model selection, session switching,
-status, cancellation, and exit.
+Pass a prompt for a single run or omit it for an interactive shell.
+In this workspace, the SDK shim returns sample responses offline.
 
 ## Getting Started
 
 ```bash
 pnpm install
-export OPENCLAW_GATEWAY=auto
 pnpm dev "Explain this project"
 ```
 
@@ -27,8 +23,7 @@ pnpm dev
 - `/session <key>` switches the session key.
 - `/status` prints Gateway model/auth status.
 - `/cancel` cancels the active run. Type it while events are still streaming.
-- Ctrl+C also cancels the active run. A second Ctrl+C exits when idle.
-- `/exit` exits.
+- `/exit` or `/quit` cancels active work and exits.
 
 Cancellation requested during startup waits for the run handle. If cancellation
 fails, the CLI reports the error and stays available for another `/cancel` or

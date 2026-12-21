@@ -1,17 +1,7 @@
 # Agent Workbench
 
-If starting or processing a run fails, Run controls displays an accessible error alert without exposing raw provider errors. Retry the run or use Reset to clear the alert. The controls become available again after the SDK client finishes closing.
-
-A local web app for driving an OpenClaw agent run from a compact control room.
-
-It demonstrates:
-
-- Gateway connection settings,
-- prompt and model controls,
-- normalized event streaming,
-- cancellation,
-- final result display,
-- session reuse.
+Set a prompt, model and session, then start a run to see streamed text,
+events and the final result.
 
 ## Getting Started
 
@@ -20,9 +10,11 @@ pnpm install
 pnpm dev
 ```
 
-Open the Vite URL and run the demo. The cookbook shim makes the app work during
-local CI; once `@openclaw/sdk` is published, the same UI can point at a real
-Gateway.
+Open the Vite URL and select **Run**. In this workspace the SDK shim returns
+sample responses offline, even if you change the Gateway field.
+
+If the request fails, Run controls shows an alert without raw provider errors.
+After the SDK client closes, retry or select **Reset** to clear the alert.
 
 The Result panel follows the cookbook's existing field-name redaction convention:
 JSON fields whose names contain `token`, `password`, `secret`, or `authorization`,

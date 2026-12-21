@@ -5,116 +5,40 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { PassThrough } from "node:stream";
-import { describe, expect, it } from "vitest";
-import { OpenClaw, type OpenClawEvent, type Run, type RunResult } from "@openclaw/sdk";
+import { describe, expect, it, vi } from "vitest";
+import { OpenClaw, Run, type OpenClawEvent } from "@openclaw/sdk";
 import { runCodingAgentCli } from "../sdk/coding-agent-cli/src/index.js";
 
-class HangingRun {
-  readonly id = "hanging-run";
-  private cancelled = false;
-  private holdWaiters: Array<() => void> = [];
-
-  async *events(): AsyncIterable<OpenClawEvent> {
-    yield {
-      version: 1,
-      id: "start",
-      ts: Date.now(),
-      type: "run.started",
-      runId: this.id,
-      data: {},
-    };
-    if (!this.cancelled) {
+function pendingRun(client: OpenClaw) {
+  const run = new Run(client, "hanging-run");
+  const controller = new AbortController();
+  run.events = async function* (): AsyncIterable<OpenClawEvent> {
+    yield { version: 1, id: "start", ts: Date.now(), type: "run.started", runId: run.id, data: {} };
+    if (!controller.signal.aborted) {
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, 400);
-        this.holdWaiters.push(() => {
-          clearTimeout(timer);
-          resolve();
-        });
+        controller.signal.addEventListener("abort", () => resolve(), { once: true });
       });
     }
     yield {
       version: 1,
-      id: this.cancelled ? "cancelled" : "end",
+      id: "cancelled",
       ts: Date.now(),
-      type: this.cancelled ? "run.cancelled" : "run.completed",
-      runId: this.id,
+      type: "run.cancelled",
+      runId: run.id,
       data: {},
     };
-  }
-
-  async wait(): Promise<RunResult> {
-    return {
-      runId: this.id,
-      status: this.cancelled ? "cancelled" : "completed",
-      endedAt: 456,
-    };
-  }
-
-  async cancel(): Promise<unknown> {
-    this.cancelled = true;
-    for (const wake of this.holdWaiters) {
-      wake();
-    }
-    this.holdWaiters = [];
-    return { ok: true, status: "aborted", abortedRunId: this.id };
-  }
-}
-
-function hangingClient(): OpenClaw {
-  const run = new HangingRun();
-  const oc = new OpenClaw();
-  oc.runs.create = async () => run as unknown as Run;
-  return oc;
-}
-
-async function waitFor(
-  read: () => string,
-  match: string | ((text: string) => boolean),
-  timeoutMs = 2000,
-): Promise<string> {
-  const start = Date.now();
-  const hit = typeof match === "string" ? (text: string) => text.includes(match) : match;
-  for (;;) {
-    const text = read();
-    if (hit(text)) {
-      return text;
-    }
-    if (Date.now() - start > timeoutMs) {
-      throw new Error(`Timed out waiting for output.\n${text}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-}
-
-describe("coding-agent-cli", () => {
-  it("cancels the active run when /cancel is typed during sendPrompt", async () => {
-    const input = new PassThrough();
-    const chunks: string[] = [];
-    const output = new PassThrough();
-    output.on("data", (chunk: Buffer | string) => {
-      chunks.push(String(chunk));
-    });
-    const read = () => chunks.join("");
-
-    const done = runCodingAgentCli({ argv: [], input, output, client: hangingClient() });
-    try {
-      await waitFor(read, "openclaw>");
-      input.write("keep working\n");
-      await waitFor(read, "[run.started]");
-      input.write("/cancel\n");
-      const text = await waitFor(
-        read,
-        (current) => current.includes("aborted") || current.includes("No active run."),
-      );
-      expect(text).toContain("aborted");
-      expect(text).not.toContain("No active run.");
-    } finally {
-      input.write("/exit\n");
-      input.end();
-      await done;
-    }
+  };
+  run.wait = async () => ({
+    runId: run.id,
+    status: controller.signal.aborted ? "cancelled" : "completed",
   });
-});
+  const cancel = vi.spyOn(run, "cancel").mockImplementation(async () => {
+    controller.abort();
+    return { ok: true, status: "aborted", abortedRunId: run.id };
+  });
+  client.runs.create = async () => run;
+  return { run, cancel };
+}
 
 function drive(client: OpenClaw, terminal = false) {
   const input = new PassThrough();
@@ -123,131 +47,125 @@ function drive(client: OpenClaw, terminal = false) {
   let text = "";
   output.on("data", (chunk) => (text += String(chunk)));
   const done = runCodingAgentCli({ argv: [], input, output, client });
-  return { input, done, read: () => text };
+  const waitFor = (fragment: string) =>
+    vi.waitFor(() => expect(text).toContain(fragment), { interval: 10, timeout: 2000 });
+  return { input, done, waitFor, read: () => text };
 }
 
 describe("coding-agent-cli lifecycle", () => {
-  it.each(["/cancel", "/exit"])("retains %s during run creation", async (command) => {
-    const run = new HangingRun();
-    let finishCreate!: (run: Run) => void;
-    let closed = false;
+  it("applies command overrides to the next prompt and rejects concurrent prompts", async () => {
     const client = new OpenClaw();
-    client.runs.create = () => new Promise((resolve) => (finishCreate = resolve));
-    client.close = async () => {
-      closed = true;
-    };
+    pendingRun(client);
+    const create = vi.spyOn(client.runs, "create");
     const cli = drive(client);
     try {
-      await waitFor(cli.read, "openclaw>");
+      cli.input.write(" /model  sample \n/session shared\nfirst\nsecond\n");
+      await cli.waitFor("A run is already active.");
+      expect(create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ input: "first", model: "sample", sessionKey: "shared" }),
+      );
+      cli.input.write("/cancel\n/model\n/session\n");
+      await cli.waitFor("session=cli");
+      expect(cli.read()).toContain("model=default");
+    } finally {
+      cli.input.end();
+      await cli.done;
+    }
+  });
+
+  it("cancels an active run", async () => {
+    const client = new OpenClaw();
+    const { cancel } = pendingRun(client);
+    const cli = drive(client);
+    try {
       cli.input.write("keep working\n");
-      await waitFor(() => String(Boolean(finishCreate)), "true");
+      await cli.waitFor("[run.started]");
+      cli.input.write("/cancel\n");
+      await cli.waitFor('"status": "cancelled"');
+      expect(cli.read()).toContain("aborted");
+      expect(cli.read()).not.toContain("No active run.");
+      expect(cancel).toHaveBeenCalledOnce();
+    } finally {
+      cli.input.end();
+      await cli.done;
+    }
+  });
+
+  it.each(["/cancel", "/exit"])("retains %s during run creation", async (command) => {
+    const client = new OpenClaw();
+    const { run, cancel } = pendingRun(client);
+    const close = vi.spyOn(client, "close");
+    let finishCreate!: (run: Run) => void;
+    const creating = new Promise<Run>((resolve) => {
+      finishCreate = resolve;
+    });
+    const create = vi.spyOn(client.runs, "create").mockReturnValue(creating);
+    const cli = drive(client);
+    try {
+      cli.input.write("keep working\n");
+      await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
       cli.input.write(`${command}\n`);
       await new Promise((resolve) => setImmediate(resolve));
       expect(cli.read()).not.toContain("No active run.");
-      finishCreate(run as unknown as Run);
-      await waitFor(cli.read, '"status": "cancelled"');
+      expect(cancel).not.toHaveBeenCalled();
+      finishCreate(run);
+      await cli.waitFor('"status": "cancelled"');
       if (command === "/cancel") cli.input.write("/exit\n");
       await cli.done;
-      expect(closed).toBe(true);
+      expect(close).toHaveBeenCalledOnce();
     } finally {
+      finishCreate(run);
       cli.input.end();
       await cli.done;
     }
   });
 
-  it.each(["/cancel", "/exit"])("keeps the terminal usable after failed %s", async (command) => {
-    const run = new HangingRun();
-    const cancel = run.cancel.bind(run);
-    let attempts = 0;
-    run.cancel = async () => {
-      if (++attempts === 1) throw new Error("synthetic abort failure");
-      return cancel();
-    };
+  it.each([
+    ["/cancel", "/cancel\n"],
+    ["/exit", "/exit\n"],
+    ["Ctrl+C", "\x03"],
+  ])("allows a retry after failed %s", async (label, command) => {
     const client = new OpenClaw();
-    client.runs.create = async () => run as unknown as Run;
-    const cli = drive(client);
+    const { cancel } = pendingRun(client);
+    cancel.mockRejectedValueOnce(new Error("synthetic abort failure"));
+    const cli = drive(client, label === "Ctrl+C");
     try {
-      await waitFor(cli.read, "openclaw>");
       cli.input.write("keep working\n");
-      await waitFor(cli.read, "[run.started]");
-      cli.input.write(`${command}\n`);
-      await waitFor(cli.read, "Cancellation failed:");
+      await cli.waitFor("[run.started]");
+      cli.input.write(command);
+      await cli.waitFor("Cancellation failed:");
       cli.input.write("/cancel\n");
-      await waitFor(cli.read, '"status": "cancelled"');
-      expect(attempts).toBe(2);
+      await cli.waitFor('"status": "cancelled"');
+      expect(cancel).toHaveBeenCalledTimes(2);
     } finally {
-      cli.input.write("/exit\n");
       cli.input.end();
       await cli.done;
     }
   });
 
-  it("closes the client when input ends while idle", async () => {
+  it.each(["EOF", "Ctrl+C"])("closes the idle client on %s", async (signal) => {
     const client = new OpenClaw();
-    let closed = false;
-    client.close = async () => {
-      closed = true;
-    };
-    const cli = drive(client);
-    await waitFor(cli.read, "openclaw>");
-    cli.input.end();
+    const close = vi.spyOn(client, "close");
+    const cli = drive(client, signal === "Ctrl+C");
+    await cli.waitFor("openclaw>");
+    if (signal === "Ctrl+C") cli.input.write("\x03");
+    else cli.input.end();
     await cli.done;
-    expect(closed).toBe(true);
+    expect(close).toHaveBeenCalledOnce();
+    if (signal === "Ctrl+C") cli.input.end();
   });
 
   it("cancels active work before closing at EOF", async () => {
-    const run = new HangingRun();
     const client = new OpenClaw();
-    client.runs.create = async () => run as unknown as Run;
+    const { cancel } = pendingRun(client);
+    const close = vi.spyOn(client, "close");
     const cli = drive(client);
-    await waitFor(cli.read, "openclaw>");
     cli.input.write("keep working\n");
-    await waitFor(cli.read, "[run.started]");
+    await cli.waitFor("[run.started]");
     cli.input.end();
     await cli.done;
-    expect((await run.wait()).status).toBe("cancelled");
-  });
-});
-
-describe("coding-agent-cli terminal signals", () => {
-  it("settles idle Ctrl+C and closes the client", async () => {
-    const client = new OpenClaw();
-    let closed = false;
-    client.close = async () => {
-      closed = true;
-    };
-    const cli = drive(client, true);
-    await waitFor(cli.read, "openclaw>");
-    cli.input.write("\x03");
-    await cli.done;
-    expect(closed).toBe(true);
-    cli.input.end();
-  });
-
-  it("handles a failed Ctrl+C cancellation and allows retry", async () => {
-    const run = new HangingRun();
-    const cancel = run.cancel.bind(run);
-    let attempts = 0;
-    run.cancel = async () => {
-      if (++attempts === 1) throw new Error("synthetic abort failure");
-      return cancel();
-    };
-    const client = new OpenClaw();
-    client.runs.create = async () => run as unknown as Run;
-    const cli = drive(client, true);
-    try {
-      await waitFor(cli.read, "openclaw>");
-      cli.input.write("keep working\n");
-      await waitFor(cli.read, "[run.started]");
-      cli.input.write("\x03");
-      await waitFor(cli.read, "Cancellation failed:");
-      cli.input.write("/cancel\n");
-      await waitFor(cli.read, '"status": "cancelled"');
-      expect(attempts).toBe(2);
-    } finally {
-      cli.input.end();
-      await cli.done;
-    }
+    expect(cancel).toHaveBeenCalledBefore(close);
+    expect(cli.read()).toContain('"status": "cancelled"');
   });
 });
 

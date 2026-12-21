@@ -1,4 +1,4 @@
-import { OpenClaw, type OpenClawOptions } from "@openclaw/sdk";
+import { OpenClaw } from "@openclaw/sdk";
 
 export type CookbookConnectionOptions = {
   gateway?: string;
@@ -15,16 +15,12 @@ export type RunRecipeOptions = CookbookConnectionOptions & {
   waitTimeoutMs?: number;
 };
 
-export function readConnectionOptions(options: CookbookConnectionOptions = {}): OpenClawOptions {
-  return {
+export function createClient(options: CookbookConnectionOptions = {}): OpenClaw {
+  return new OpenClaw({
     gateway: options.gateway ?? process.env.OPENCLAW_GATEWAY ?? "auto",
     token: options.token ?? process.env.OPENCLAW_TOKEN,
     password: options.password ?? process.env.OPENCLAW_PASSWORD,
-  };
-}
-
-export function createClient(options: CookbookConnectionOptions = {}): OpenClaw {
-  return new OpenClaw(readConnectionOptions(options));
+  });
 }
 
 export function readAgentId(agentId?: string): string {

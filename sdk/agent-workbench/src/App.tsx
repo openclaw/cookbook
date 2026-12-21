@@ -53,7 +53,7 @@ function eventTone(type: string): "good" | "bad" | "warn" | "live" {
 
 function formatClock(timestamp: string | number | undefined): string {
   if (!timestamp) return "--:--:--";
-  const date = typeof timestamp === "number" ? new Date(timestamp) : new Date(timestamp);
+  const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return "--:--:--";
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
@@ -73,7 +73,7 @@ export function App() {
         .join(""),
     [events],
   );
-  const latestEvent = events.length ? events[events.length - 1] : undefined;
+  const latestEvent = events.at(-1);
   const runId = result?.runId ?? latestEvent?.runId ?? "standby";
   const runState = result?.status ?? (running ? "streaming" : "idle");
 
