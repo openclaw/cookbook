@@ -4,7 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@openclaw/sdk": fileURLToPath(new URL("./test/shims/openclaw-sdk.ts", import.meta.url)),
+      "@openclaw/sdk": fileURLToPath(
+        new URL("./packages/openclaw-sdk-shim/src/index.ts", import.meta.url),
+      ),
     },
   },
   test: {

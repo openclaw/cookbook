@@ -64,11 +64,10 @@ const columns: Array<{ status: RunStatus; label: string }> = [
 
 const filters: Array<{ value: RunStatus | "all"; label: string }> = [
   { value: "all", label: "All" },
-  { value: "accepted", label: "Active" },
-  { value: "completed", label: "Done" },
-  { value: "failed", label: "Failed" },
-  { value: "cancelled", label: "Stopped" },
-  { value: "timed_out", label: "Timed out" },
+  ...columns.map(({ status, label }) => ({
+    value: status,
+    label: status === "accepted" ? "Active" : label,
+  })),
 ];
 
 function iconFor(status: RunStatus) {
@@ -90,17 +89,11 @@ export function App() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<RunStatus | "all">("all");
   const [creating, setCreating] = useState(false);
-  const statusCounts = useMemo(
-    () =>
-      runs.reduce(
-        (counts, run) => ({
-          ...counts,
-          [run.status]: (counts[run.status] ?? 0) + 1,
-        }),
-        {} as Partial<Record<RunStatus, number>>,
-      ),
-    [runs],
-  );
+  const statusCounts = useMemo(() => {
+    const counts: Partial<Record<RunStatus, number>> = {};
+    for (const { status } of runs) counts[status] = (counts[status] ?? 0) + 1;
+    return counts;
+  }, [runs]);
   const visibleRuns = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     return runs.filter((run) => {

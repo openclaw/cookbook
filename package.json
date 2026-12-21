@@ -11,7 +11,7 @@
     "examples:smoke": "pnpm --filter @openclaw/cookbook-quickstart start \"Cookbook smoke\" && pnpm --filter @openclaw/cookbook-coding-agent-cli start \"Cookbook smoke\"",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "lint": "oxlint --deny-warnings recipes examples sdk packages scripts test types",
+    "lint": "oxlint --deny-warnings recipes examples sdk packages scripts test",
     "postinstall": "pnpm shim:build",
     "recipe:cancel-a-run": "tsx recipes/cancel-a-run/index.ts",
     "recipe:custom-transport": "tsx recipes/custom-transport/index.ts",

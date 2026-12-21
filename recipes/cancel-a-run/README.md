@@ -7,5 +7,6 @@ shape to use for UI stop buttons and automation time budgets.
 OPENCLAW_CANCEL_AFTER_MS=1500 pnpm recipe:cancel-a-run "Keep working until cancelled"
 ```
 
-The SDK cancellation path does not require callers to know the session key when
-the Gateway can resolve the active run by id.
+The workspace shim acknowledges cancellation with `aborted` and always returns
+`completed` from `wait()`. Use the final result from a live Gateway to check
+whether cancellation took effect.

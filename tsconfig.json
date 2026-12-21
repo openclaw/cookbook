@@ -21,7 +21,6 @@
     "recipes/**/*.ts",
     "scripts/**/*.mjs",
     "test/**/*.ts",
-    "types/**/*.d.ts",
     "vitest.config.ts"
   ]
 }

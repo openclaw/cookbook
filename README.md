@@ -2,96 +2,23 @@
 
 ![OpenClaw Cookbook banner](docs/assets/readme-banner.jpg)
 
-Runnable examples for building apps, tools, and automations on the OpenClaw SDK.
-
-This repository is the copyable companion to the public SDK. It is organized as
-two layers:
-
-- `recipes/`: small, one-concept TypeScript examples that show a single SDK
-  workflow.
-- `sdk/`: standalone starter apps that can be copied out and turned into real
-  products.
-
-Use the cookbook when you want to see the SDK in context: starting runs,
-streaming events, cancelling work, reusing sessions, checking model status, and
-testing app code without a live Gateway.
-
-## Status
-
-The SDK package is landing in `openclaw/openclaw` first. Until `@openclaw/sdk`
-is published, this repo uses a private workspace shim named `@openclaw/sdk` so
-CI can typecheck, test, and build every example without reaching into OpenClaw
-monorepo internals.
-
-Recipe and example source imports `@openclaw/sdk` directly. That keeps copied
-code aligned with the real package shape once the SDK is published.
+The six TypeScript [recipes](#recipes) each cover one SDK operation. The four
+[starter apps](#sdk-examples) can be copied out of the workspace.
 
 ## Quick Start
 
-Install dependencies and run the full cookbook gate:
+Use the CI toolchain (Node.js 22.24.0 and the pnpm version in `package.json`).
+Run these commands from the repository root.
 
 ```bash
 pnpm install
 pnpm check
-```
-
-Run the smallest local recipe:
-
-```bash
 pnpm recipe:custom-transport "test prompt"
 ```
 
-That recipe uses an in-memory transport, so it does not require a running
-Gateway.
-
-## Connect To A Gateway
-
-Recipes that talk to OpenClaw need a Gateway URL or local discovery. Once the
-published SDK is available in your app, install it and point the example at your
-Gateway:
-
-```bash
-pnpm add @openclaw/sdk
-export OPENCLAW_GATEWAY=auto
-export OPENCLAW_AGENT_ID=main
-pnpm recipe:run-agent "Summarize this repository"
-```
-
-Use explicit credentials for protected Gateways:
-
-```bash
-export OPENCLAW_GATEWAY=ws://127.0.0.1:1455
-export OPENCLAW_TOKEN=...
-```
-
-### Environment Variables
-
-| Name                          | Purpose                                                             |
-| ----------------------------- | ------------------------------------------------------------------- |
-| `OPENCLAW_GATEWAY`            | Gateway URL, or `auto` for local discovery.                         |
-| `OPENCLAW_TOKEN`              | Bearer token for protected Gateways.                                |
-| `OPENCLAW_PASSWORD`           | Password for protected Gateways.                                    |
-| `OPENCLAW_AGENT_ID`           | Agent id used by recipes. Defaults to `main`.                       |
-| `OPENCLAW_SESSION_KEY`        | Session key for recipes that reuse a conversation.                  |
-| `OPENCLAW_MODEL`              | Optional model override, such as `openrouter/deepseek/deepseek-r1`. |
-| `OPENCLAW_CANCEL_AFTER_MS`    | Delay before the cancellation recipe calls `run.cancel()`.          |
-| `OPENCLAW_MODEL_STATUS_PROBE` | Set to `1` to let the model-status recipe request provider probes.  |
-
-## Choose An Example
-
-Start with the smallest thing that matches your product shape:
-
-| Goal                                  | Start Here                                             | Why                                                   |
-| ------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- |
-| Send one prompt and wait for a result | [`recipes/run-an-agent`](recipes/run-an-agent)         | Minimal request/response flow.                        |
-| Show live progress in a UI            | [`recipes/stream-events`](recipes/stream-events)       | Normalized event iteration with stable event types.   |
-| Add a stop button or time budget      | [`recipes/cancel-a-run`](recipes/cancel-a-run)         | First-class cancellation by run id.                   |
-| Build a chat thread                   | [`recipes/reuse-session`](recipes/reuse-session)       | Stable session keys across turns.                     |
-| Show provider/auth readiness          | [`recipes/model-status`](recipes/model-status)         | Gateway model status and optional probes.             |
-| Test without a Gateway                | [`recipes/custom-transport`](recipes/custom-transport) | In-memory transport boundary for app tests.           |
-| Build a terminal app                  | [`sdk/coding-agent-cli`](sdk/coding-agent-cli)         | One-shot prompts plus interactive slash commands.     |
-| Build a web control surface           | [`sdk/agent-workbench`](sdk/agent-workbench)           | Prompt, model, session, event, cancel, and result UI. |
-| Build an operations dashboard         | [`sdk/run-board`](sdk/run-board)                       | Run grouping by status, model, session, and activity. |
+The workspace resolves `@openclaw/sdk` to a [local shim](packages/openclaw-sdk-shim/src/index.ts).
+It returns sample runs and provider status without contacting a Gateway. The
+custom transport recipe shows the requests and responses in memory.
 
 ## Recipes
 
@@ -122,58 +49,46 @@ resolvable `@openclaw/sdk` dependency, then run `pnpm install` and `pnpm check`.
 
 ## Recipe Wrapper Example
 
-[`examples/node-cli`](examples/node-cli) is a small command-line wrapper around
-the core recipes:
+The [Node CLI](examples/node-cli) wraps the recipes. Use `--help` to list the commands.
 
 ```bash
-pnpm example:node-cli run "Say hello"
-pnpm example:node-cli stream "Explain this branch"
-pnpm example:node-cli models
-pnpm example:node-cli session
+pnpm example:node-cli --help
 ```
 
-In a real app, keep recipe logic in small library functions and keep the CLI
-responsible for argument parsing, output formatting, and exit codes.
+## Connect To A Gateway
+
+Live connections require a Gateway-capable SDK. The public `@openclaw/sdk`
+package is still pending. Once available, use it in the copied starter and
+configure the Gateway there. Changing the URL in this workspace still uses the shim.
+
+### Environment Variables
+
+| Name                          | Purpose                                                             |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `OPENCLAW_GATEWAY`            | Gateway URL, or `auto` for local discovery.                         |
+| `OPENCLAW_TOKEN`              | Bearer token for protected Gateways.                                |
+| `OPENCLAW_PASSWORD`           | Password for protected Gateways.                                    |
+| `OPENCLAW_AGENT_ID`           | Agent id used by recipes. Defaults to `main`.                       |
+| `OPENCLAW_SESSION_KEY`        | Session key for recipes that reuse a conversation.                  |
+| `OPENCLAW_MODEL`              | Optional model override, such as `openrouter/deepseek/deepseek-r1`. |
+| `OPENCLAW_CANCEL_AFTER_MS`    | Delay before the cancellation recipe calls `run.cancel()`.          |
+| `OPENCLAW_MODEL_STATUS_PROBE` | Set to `1` to let the model-status recipe request provider probes.  |
 
 ## Development
 
-The root gate matches CI:
-
-```bash
-pnpm check
-```
-
-Individual checks:
+`pnpm check` runs the following checks in CI order.
 
 ```bash
 pnpm format:check
 pnpm typecheck
+pnpm lint
 pnpm test
 pnpm docs:check
 pnpm examples:check
+pnpm examples:smoke
 ```
 
-Useful targeted commands:
-
-```bash
-pnpm recipe:run-agent "Summarize this repository"
-pnpm --filter @openclaw/cookbook-quickstart check
-pnpm --filter @openclaw/cookbook-agent-workbench dev
-```
-
-## Adding Examples
-
-Recipes should be small, runnable, and copyable:
-
-1. Add `recipes/<id>/README.md`.
-2. Add `recipes/<id>/index.ts`.
-3. Register it in [`recipes/manifest.json`](recipes/manifest.json).
-4. Add or update coverage in [`test/recipes.test.ts`](test/recipes.test.ts).
-5. Run `pnpm check`.
-
-Standalone SDK examples live under `sdk/<name>`. Include a local README,
-`package.json`, `tsconfig.json`, and a `check` script, then add the example to
-this README and [`scripts/check-docs.mjs`](scripts/check-docs.mjs).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for adding recipes and starters.
 
 ## Releases
 

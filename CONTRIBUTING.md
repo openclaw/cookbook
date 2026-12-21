@@ -20,9 +20,9 @@ Run the full gate before opening a PR:
 pnpm check
 ```
 
-Until `@openclaw/sdk` is published, tests use `test/shims/openclaw-sdk.ts`.
-That shim is only a local validation aid; recipe source should still reflect the
-real public SDK API.
+Tests import the same [workspace SDK shim](packages/openclaw-sdk-shim/src/index.ts)
+that the examples build. Keep recipe imports on `@openclaw/sdk` so copied examples
+can use a published SDK when available.
 
 In PR evidence, distinguish local SDK-shim validation from live Gateway behavior;
 neither proves the other. Redact credentials and private session data from shared

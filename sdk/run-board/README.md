@@ -1,10 +1,7 @@
 # Run Board
 
-A dashboard-style example for tracking agent runs by state, model, session, and
-recent activity.
-
-It demonstrates how a product can turn SDK events and results into an operator
-view rather than a chat transcript.
+Filter runs by status or search their title, session, model, and summary.
+The counters always show totals across all runs.
 
 ## Getting Started
 
@@ -13,5 +10,5 @@ pnpm install
 pnpm dev
 ```
 
-The cookbook shim seeds sample runs during CI. With the published SDK, replace
-the sample loader with Gateway-backed run/session/task queries.
+The board starts with three sample runs from [App.tsx](src/App.tsx). **New run**
+adds a result from the workspace SDK shim. Reloading resets the board.

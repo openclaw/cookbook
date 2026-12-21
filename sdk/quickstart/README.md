@@ -5,11 +5,10 @@ to stdout, and waits for the final result.
 
 ## Getting Started
 
-Use Node.js 22 or newer.
+Use Node.js 22 or newer. In this workspace, the SDK shim returns sample responses offline.
 
 ```bash
 pnpm install
-export OPENCLAW_GATEWAY=auto
 pnpm dev
 ```
 
