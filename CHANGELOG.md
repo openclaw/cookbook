@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+## 0.1.3 - 2026-12-21
+
+**Highlights:** All four starters now build outside the Cookbook workspace, and the installed `openclaw-agent` command runs directly on Unix.
+
 - Build copied starters with their declared TypeScript compiler and let installed `openclaw-agent` commands run directly on Unix.
+- Update TypeScript, Vite, React tooling, icons, and the test and lint tools used by the starters and recipes.
+- Clarify which examples run offline and use the same local SDK in the recipes and their tests.
 
 ## 0.1.2 - 2026-12-05
 
