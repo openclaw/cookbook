@@ -24,7 +24,7 @@ pnpm check
 
 `pnpm check` builds and smoke-tests the compiled starter CLIs as well as running
 formatting, lint, type, unit, documentation, and example checks. The workflow
-installs the pinned pnpm 10.34.9 before these checks.
+installs the pinned pnpm 10.34.10 before these checks.
 
 For browser verification, serve the Agent Workbench and Run Board builds with
 their `preview` scripts and check that HTML and referenced assets load. They use
@@ -50,7 +50,7 @@ Dispatch `Release` on the current protected `main` with the version matching its
 metadata and a dated changelog section. `dry_run` defaults to `true`:
 
 ```sh
-gh workflow run release.yml --repo openclaw/cookbook --ref main -f version=0.1.0 -F dry_run=true
+gh workflow run release.yml --repo openclaw/cookbook --ref main -f version=$(node -p "require('./package.json').version") -F dry_run=true
 ```
 
 This checks current main even when that version has an older tag. It neither
