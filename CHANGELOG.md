@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build copied starters with their declared TypeScript compiler and let installed `openclaw-agent` commands run directly on Unix.
+
 ## 0.1.2 - 2026-12-05
 
 **Highlights:** Recover cleanly from Agent Workbench run failures, preserve starter prompts and sensitive-output masking, and update dependencies with code-injection and path-traversal security fixes.

@@ -21,7 +21,7 @@
     "recipe:stream-events": "tsx recipes/stream-events/index.ts",
     "shim:build": "pnpm --filter @openclaw/sdk build",
     "test": "vitest run",
-    "typecheck": "tsgo --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@openclaw/sdk": "workspace:*"
@@ -30,7 +30,6 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "happy-dom": "21.0.4",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
