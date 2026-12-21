@@ -116,8 +116,9 @@ The recipe manifest lives at [`recipes/manifest.json`](recipes/manifest.json).
 | [`run-board`](sdk/run-board)               | React app | Dashboard-style operator view grouped by run status.                |
 
 Each SDK example has its own `package.json`, `README.md`, `tsconfig.json`, and
-`check` script. You can copy one directory into another repository and replace
-the workspace SDK dependency with the published `@openclaw/sdk` version.
+`check` script. Each starter uses the TypeScript compiler installed with its own
+development dependencies. After copying a starter, replace `workspace:*` with a
+resolvable `@openclaw/sdk` dependency, then run `pnpm install` and `pnpm check`.
 
 ## Recipe Wrapper Example
 
