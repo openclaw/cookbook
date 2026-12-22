@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-22
+
+**Highlights:** The Coding Agent CLI now confirms `/session` changes without printing the session key.
+
+Versions 0.1.0 through 0.1.3 printed the key in that confirmation, so anyone with access to shared terminal logs could read it. Redact session keys before sharing older logs.
+
 - Print help and version information without starting SDK work in recipes, the Node wrapper and the terminal starters. Reject blank targets and preserve interactive selections on missing arguments. Session changes no longer echo the key.
+- Use `--` before a literal prompt containing `--help` or `--version`.
 - Reject blank Workbench targets before submitting a run. Leave the model field empty to use the agent default.
 - Move the workspace and copied starters to pnpm 12.30.1. Keep esbuild install scripts disabled and use the installed compiler for the two terminal development commands.
 
