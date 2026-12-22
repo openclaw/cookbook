@@ -1,7 +1,7 @@
 # Run Board
 
 Filter runs by status or search their title, session, model, and summary.
-The counters always show totals across all runs.
+An empty search or a search containing only whitespace clears the text filter. The counters always show totals across all runs.
 
 ## Getting Started
 

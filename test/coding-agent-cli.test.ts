@@ -65,8 +65,14 @@ describe("coding-agent-cli lifecycle", () => {
         expect.objectContaining({ input: "first", model: "sample", sessionKey: "shared" }),
       );
       cli.input.write("/cancel\n/model\n/session\n");
-      await cli.waitFor("session=cli");
-      expect(cli.read()).toContain("model=default");
+      await cli.waitFor("Usage: /session <key>");
+      expect(cli.read()).toContain("Usage: /model <model>");
+      await cli.waitFor('"status": "cancelled"');
+      cli.input.write("/session --help\n/model --help\nagain\n");
+      await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+      expect(create).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sessionKey: "shared", model: "sample" }),
+      );
     } finally {
       cli.input.end();
       await cli.done;
@@ -178,8 +184,8 @@ it("runs the CLI entrypoint through a symlink", async () => {
       entry,
     );
     const { stdout } = await promisify(execFile)(
-      "pnpm",
-      ["exec", "tsx", entry, "Synthetic smoke"],
+      process.execPath,
+      ["--import", "tsx", entry, "Synthetic smoke"],
       { timeout: 10_000 },
     );
     expect(stdout).toContain("[run.completed]");

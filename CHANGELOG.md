@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Print help and version information without starting SDK work in recipes, the Node wrapper and the terminal starters. Reject blank targets and preserve interactive selections on missing arguments. Session changes no longer echo the key.
+- Reject blank Workbench targets before submitting a run. Leave the model field empty to use the agent default.
+- Move the workspace and copied starters to pnpm 12.30.1. Keep esbuild install scripts disabled and use the installed compiler for the two terminal development commands.
+
 ## 0.1.3 - 2026-12-21
 
 **Highlights:** All four starters now build outside the Cookbook workspace, and the installed `openclaw-agent` command runs directly on Unix.

@@ -44,5 +44,5 @@ export async function reuseSessionRecipe(
 }
 
 if (isDirectRun(import.meta.url)) {
-  await runMain(() => reuseSessionRecipe());
+  await runMain("reuse-session", (input) => reuseSessionRecipe({ firstInput: input }));
 }

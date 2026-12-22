@@ -2,13 +2,14 @@ import { cancelRunRecipe } from "../../../recipes/cancel-a-run/index.js";
 import { modelStatusRecipe } from "../../../recipes/model-status/index.js";
 import { reuseSessionRecipe } from "../../../recipes/reuse-session/index.js";
 import { runAgentRecipe } from "../../../recipes/run-an-agent/index.js";
-import { redactSensitiveOutput } from "../../../recipes/_shared/run-main.js";
+import { parseArguments, redactSensitiveOutput } from "../../../recipes/_shared/run-main.js";
 import { streamEventsRecipe } from "../../../recipes/stream-events/index.js";
 
 function usage(): string {
   return [
     "Usage: pnpm example:node-cli <command> [prompt]",
     "",
+    "Use --help or --version without starting a run. Put -- before a literal prompt.",
     "Commands:",
     "  run       Start a run and wait for the result",
     "  stream    Start a run and print normalized event summaries",
@@ -20,7 +21,8 @@ function usage(): string {
 
 async function main(argv: string[]): Promise<unknown> {
   const [command, ...rest] = argv;
-  const input = rest.join(" ") || undefined;
+  const { message, input } = parseArguments(command?.startsWith("-") ? argv : rest, usage());
+  if (message !== undefined) return message;
   switch (command) {
     case "run":
       return await runAgentRecipe({ input });

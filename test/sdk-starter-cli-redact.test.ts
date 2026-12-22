@@ -7,15 +7,8 @@ it.each(["coding-agent-cli", "quickstart"])(
   async (starter) => {
     const sessionKey = "synthetic-private-session";
     const { stdout } = await promisify(execFile)(
-      "pnpm",
-      [
-        "--filter",
-        `@openclaw/cookbook-${starter}`,
-        "exec",
-        "tsx",
-        "src/index.ts",
-        "Cookbook smoke",
-      ],
+      process.execPath,
+      ["--import", "tsx", `sdk/${starter}/src/index.ts`, "Cookbook smoke"],
       { env: { ...process.env, OPENCLAW_SESSION_KEY: sessionKey }, timeout: 20_000 },
     );
 
