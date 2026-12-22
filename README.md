@@ -55,6 +55,10 @@ The [Node CLI](examples/node-cli) wraps the recipes. Use `--help` to list the co
 pnpm example:node-cli --help
 ```
 
+The wrapper, each subcommand, all six recipe scripts, and both terminal starters
+support `--help` and `--version` without opening an SDK client. Put `--` before
+a literal prompt containing a help or version flag.
+
 ## Connect To A Gateway
 
 Live connections require a Gateway-capable SDK. The public `@openclaw/sdk`
@@ -73,6 +77,11 @@ configure the Gateway there. Changing the URL in this workspace still uses the s
 | `OPENCLAW_MODEL`              | Optional model override, such as `openrouter/deepseek/deepseek-r1`. |
 | `OPENCLAW_CANCEL_AFTER_MS`    | Delay before the cancellation recipe calls `run.cancel()`.          |
 | `OPENCLAW_MODEL_STATUS_PROBE` | Set to `1` to let the model-status recipe request provider probes.  |
+
+Omit a setting to use its default. Empty or whitespace-only Gateway, agent,
+session, model, cancellation delay and probe settings are errors when used.
+Set the probe flag to `0` or `1`. Cancellation delays are whole milliseconds
+from 0 to 2147483647. The terminal starters also reject blank prompt arguments.
 
 ## Development
 

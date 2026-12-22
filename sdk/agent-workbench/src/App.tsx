@@ -64,6 +64,7 @@ export function App() {
   const [result, setResult] = useState<RunResult | null>(null);
   const [running, setRunning] = useState(false);
   const [runRequestFailed, setRunRequestFailed] = useState(false);
+  const [validationError, setValidationError] = useState("");
   const [cancel, setCancel] = useState<(() => Promise<unknown>) | null>(null);
   const assistantText = useMemo(
     () =>
@@ -79,10 +80,23 @@ export function App() {
 
   async function startRun() {
     setRunRequestFailed(false);
+    for (const [field, value] of [
+      ["Gateway", settings.gateway],
+      ["Agent", settings.agentId],
+      ["Session", settings.sessionKey],
+      ["Prompt", settings.prompt],
+      ["Model override", settings.model || "default"],
+    ] as const) {
+      if (!value.trim()) {
+        setValidationError(`${field} must not be blank.`);
+        return;
+      }
+    }
+    setValidationError("");
     setRunning(true);
     setEvents([]);
     setResult(null);
-    const oc = new OpenClaw({ gateway: settings.gateway || "auto" });
+    const oc = new OpenClaw({ gateway: settings.gateway });
     try {
       const run = await oc.runs.create({
         input: settings.prompt,
@@ -146,7 +160,7 @@ export function App() {
         <div>
           <Gauge size={18} />
           <span>Session</span>
-          <strong>{settings.sessionKey || "default"}</strong>
+          <strong>{settings.sessionKey.trim() || "—"}</strong>
         </div>
         <div>
           <Workflow size={18} />
@@ -241,12 +255,14 @@ export function App() {
                 setEvents([]);
                 setResult(null);
                 setRunRequestFailed(false);
+                setValidationError("");
               }}
             >
               <RotateCcw size={16} />
               <span className="sr-only">Reset</span>
             </button>
           </div>
+          {validationError && <p role="alert">{validationError}</p>}
           {runRequestFailed && (
             <p role="alert">The run request failed. Check the Gateway connection and settings.</p>
           )}

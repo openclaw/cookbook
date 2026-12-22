@@ -51,5 +51,5 @@ export async function customTransportRecipe(input = readInput()): Promise<{
 }
 
 if (isDirectRun(import.meta.url)) {
-  await runMain(() => customTransportRecipe());
+  await runMain("custom-transport", (input) => customTransportRecipe(input));
 }

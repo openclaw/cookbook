@@ -11,14 +11,18 @@ import {
 import { isDirectRun, runMain } from "../_shared/run-main.js";
 
 export async function runAgentRecipe(options: RunRecipeOptions = {}): Promise<RunResult> {
+  const agentId = readAgentId(options.agentId);
+  const input = readInput(options.input);
+  const sessionKey = readSessionKey(options.sessionKey);
+  const model = optionalModel(options.model);
   const oc = createClient(options);
   try {
-    const agent = await oc.agents.get(readAgentId(options.agentId));
+    const agent = await oc.agents.get(agentId);
     const run = await agent.run({
-      input: readInput(options.input),
-      sessionKey: readSessionKey(options.sessionKey),
+      input,
+      sessionKey,
       timeoutMs: readTimeoutMs(options.timeoutMs, 60_000),
-      ...optionalModel(options.model),
+      ...model,
     });
     return await run.wait({ timeoutMs: readTimeoutMs(options.waitTimeoutMs, 120_000) });
   } finally {
@@ -27,5 +31,5 @@ export async function runAgentRecipe(options: RunRecipeOptions = {}): Promise<Ru
 }
 
 if (isDirectRun(import.meta.url)) {
-  await runMain(() => runAgentRecipe());
+  await runMain("run-agent", (input) => runAgentRecipe({ input }));
 }

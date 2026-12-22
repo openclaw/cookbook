@@ -6,6 +6,7 @@ import {
   readInput,
   readSessionKey,
   readTimeoutMs,
+  setting,
   type RunRecipeOptions,
 } from "../_shared/config.js";
 import { isDirectRun, runMain } from "../_shared/run-main.js";
@@ -19,6 +20,11 @@ export type CancelRunRecipeResult = {
 export async function cancelRunRecipe(
   options: RunRecipeOptions & { cancelAfterMs?: number } = {},
 ): Promise<CancelRunRecipeResult> {
+  const cancelAfterMs =
+    options.cancelAfterMs ?? Number(setting("OPENCLAW_CANCEL_AFTER_MS") ?? "1000");
+  if (!Number.isInteger(cancelAfterMs) || cancelAfterMs < 0 || cancelAfterMs > 2_147_483_647) {
+    throw new Error("OPENCLAW_CANCEL_AFTER_MS must be an integer from 0 to 2147483647");
+  }
   const oc = createClient(options);
   try {
     const run = await oc.runs.create({
@@ -28,10 +34,6 @@ export async function cancelRunRecipe(
       timeoutMs: readTimeoutMs(options.timeoutMs, 300_000),
       ...optionalModel(options.model),
     });
-    const cancelAfterMs = readTimeoutMs(
-      options.cancelAfterMs ?? Number(process.env.OPENCLAW_CANCEL_AFTER_MS),
-      1_000,
-    );
     await new Promise((resolve) => setTimeout(resolve, cancelAfterMs));
     const cancelResponse = await run.cancel();
     const result = await run.wait({ timeoutMs: readTimeoutMs(options.waitTimeoutMs, 30_000) });
@@ -42,5 +44,5 @@ export async function cancelRunRecipe(
 }
 
 if (isDirectRun(import.meta.url)) {
-  await runMain(() => cancelRunRecipe());
+  await runMain("cancel-a-run", (input) => cancelRunRecipe({ input }));
 }

@@ -111,3 +111,21 @@ describe("Workbench run request failures", () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });
 });
+
+it.each(["sessionKey", "gateway", "agentId", "model", "prompt"])(
+  "does not open an SDK client for blank %s",
+  async (id) => {
+    const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(`#${id}`)!;
+    const prototype =
+      field instanceof HTMLInputElement
+        ? HTMLInputElement.prototype
+        : HTMLTextAreaElement.prototype;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(field, "   ");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await submit();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("must not be blank");
+    expect(sdk.construct).not.toHaveBeenCalled();
+  },
+);

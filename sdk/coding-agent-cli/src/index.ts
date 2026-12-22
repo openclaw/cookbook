@@ -4,15 +4,18 @@ import { createInterface } from "node:readline";
 import { stdin as defaultInput, stdout as defaultOutput } from "node:process";
 import { pathToFileURL } from "node:url";
 import { OpenClaw, type Run } from "@openclaw/sdk";
+import { cliArguments, setting } from "./cli-options.js";
 import { redactSensitiveOutput } from "./redact-sensitive-output.js";
 
-const help = `Commands:
+const help = `Usage: openclaw-agent [--help | --version] [--] [prompt]
+
+Commands:
   /help             Show commands
-  /model <model>    Set model override
+  /model <model>    Set model override (use --reset to clear)
   /session <key>    Switch session key
   /status           Print model/auth status
   /cancel           Cancel the active run
-  /exit             Exit
+  /exit, /quit      Exit
 `;
 
 export type CodingAgentCliOptions = {
@@ -40,17 +43,21 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
   const output = options.output ?? defaultOutput;
   const argv = options.argv ?? process.argv.slice(2);
 
+  const { message, prompt } = cliArguments(argv, help);
+  if (message !== undefined) {
+    output.write(`${message}\n`);
+    return;
+  }
+  const agentId = setting("OPENCLAW_AGENT_ID") ?? "main";
+  let sessionKey = setting("OPENCLAW_SESSION_KEY") ?? "cli";
+  let model = setting("OPENCLAW_MODEL");
   const oc =
     options.client ??
     new OpenClaw({
-      gateway: process.env.OPENCLAW_GATEWAY ?? "auto",
+      gateway: setting("OPENCLAW_GATEWAY") ?? "auto",
       token: process.env.OPENCLAW_TOKEN,
       password: process.env.OPENCLAW_PASSWORD,
     });
-
-  const agentId = process.env.OPENCLAW_AGENT_ID ?? "main";
-  let sessionKey = process.env.OPENCLAW_SESSION_KEY ?? "cli";
-  let model = process.env.OPENCLAW_MODEL;
 
   let runCreated: Promise<Run> | null = null;
   let inFlight: Promise<void> | null = null;
@@ -116,17 +123,25 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
 
   async function runCommand(line: string): Promise<boolean> {
     const [command, ...rest] = line.split(/\s+/);
+    if (rest.includes("--help") || rest.includes("-h")) {
+      output.write(help);
+      return true;
+    }
+    if ((command === "/model" || command === "/session") && !rest.length) {
+      output.write(`Usage: ${command} ${command === "/model" ? "<model>" : "<key>"}\n`);
+      return true;
+    }
     switch (command) {
       case "/help":
         output.write(help);
         return true;
       case "/model":
-        model = rest.join(" ") || undefined;
+        model = rest.join(" ") === "--reset" ? undefined : rest.join(" ");
         output.write(`model=${model ?? "default"}\n`);
         return true;
       case "/session":
-        sessionKey = rest.join(" ") || "cli";
-        output.write(`session=${sessionKey}\n`);
+        sessionKey = rest.join(" ");
+        output.write("Session updated.\n");
         return true;
       case "/status":
         output.write(formatResult(await oc.models.status({ probe: false })));
@@ -144,7 +159,6 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
   }
 
   try {
-    const prompt = argv.join(" ");
     if (prompt) {
       await sendPrompt(prompt);
       return;
@@ -193,5 +207,10 @@ export async function runCodingAgentCli(options: CodingAgentCliOptions = {}): Pr
 }
 
 if (isDirectRun(import.meta.url)) {
-  await runCodingAgentCli();
+  try {
+    await runCodingAgentCli();
+  } catch (error) {
+    console.error(errorMessage(error));
+    process.exitCode = 1;
+  }
 }

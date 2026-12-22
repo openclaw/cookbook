@@ -2,6 +2,10 @@
   "name": "@openclaw/sdk",
   "version": "0.0.0-cookbook-shim",
   "private": true,
+  "files": [
+    "src",
+    "dist"
+  ],
   "type": "module",
   "exports": {
     ".": {

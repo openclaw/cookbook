@@ -44,5 +44,5 @@ export async function streamEventsRecipe(
 }
 
 if (isDirectRun(import.meta.url)) {
-  await runMain(() => streamEventsRecipe());
+  await runMain("stream-events", (input) => streamEventsRecipe({ input }));
 }
