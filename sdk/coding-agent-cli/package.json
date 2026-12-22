@@ -1,6 +1,6 @@
 {
   "name": "@openclaw/cookbook-coding-agent-cli",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "bin": {
     "openclaw-agent": "./dist/index.js"
