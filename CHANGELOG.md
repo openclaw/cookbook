@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Schedule weekly dependency updates with the existing two-day npm cooldown and a seven-day cooldown for GitHub Actions.
+
 ## 0.1.4 - 2026-12-22
 
 **Highlights:** The Coding Agent CLI now confirms `/session` changes without printing the session key.
