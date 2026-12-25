@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update Vite to 8.4.5 across the example apps for CSS hot reload and build license-file fixes.
+
 - Schedule weekly dependency updates with the existing two-day npm cooldown and a seven-day cooldown for GitHub Actions.
 
 ## 0.1.4 - 2026-12-22

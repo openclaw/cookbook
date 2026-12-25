@@ -5,7 +5,7 @@ packages:
 
 overrides:
   esbuild: 0.28.2
-  vite: 8.4.4
+  vite: 8.4.5
 
 minimumReleaseAge: 2880
 
